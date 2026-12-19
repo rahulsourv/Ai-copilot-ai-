@@ -1,0 +1,50 @@
+[package]
+name = "ai-meeting-copilot"
+version = "0.1.0"
+description = "A Tauri App"
+authors = ["you"]
+edition = "2021"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[lib]
+# The `_lib` suffix may seem redundant but it is necessary
+# to make the lib name unique and wouldn't conflict with the bin name.
+# This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
+name = "ai_meeting_copilot_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[features]
+# Local speech-to-text with whisper.cpp. Off by default because whisper-rs-sys
+# runs bindgen, which needs libclang (an LLVM install) -- its pre-generated
+# bindings are stale and fail layout assertions against its own vendored
+# whisper.cpp. See the README for enabling this.
+local-whisper = ["dep:whisper-rs"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+whisper-rs = { version = "0.16", optional = true }
+tokio-tungstenite = { version = "0.30.0", default-features = false, features = ["rustls-tls-webpki-roots", "connect"] }
+futures-util = { version = "0.3.34", default-features = false, features = ["sink", "std"] }
+tokio = { version = "1.53.1", features = ["rt", "sync", "time", "macros"] }
+rustls = { version = "0.23.43", default-features = false, features = ["ring", "std", "tls12"] }
+base64 = "0.22"
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "stream", "json"] }
+xcap = "0.9"
+image = { version = "0.25", default-features = false, features = ["jpeg"] }
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-global-shortcut = "2"
+
+[target.'cfg(windows)'.dependencies]
+wasapi = "0.24.0"
+windows = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_UI_WindowsAndMessaging",
+] }

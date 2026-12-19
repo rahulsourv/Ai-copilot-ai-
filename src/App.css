@@ -1,0 +1,959 @@
+:root {
+  --ink: #eef1f8;
+  --ink-dim: #a3abc0;
+  --ink-faint: #6f7790;
+  --panel: rgba(18, 20, 30, 0.88);
+  --raise: rgba(255, 255, 255, 0.05);
+  --line: rgba(255, 255, 255, 0.08);
+  /* One friendly brand colour for actions, and green reserved for "safe". */
+  --accent: #8e95ff;
+  --accent-2: #62c6ff;
+  --accent-soft: rgba(142, 149, 255, 0.14);
+  --ok: #4fd69c;
+  --ok-soft: rgba(79, 214, 156, 0.12);
+  --warn: #ff7b72;
+  --warn-soft: rgba(255, 123, 114, 0.13);
+  --amber: #ffc457;
+  --radius: 16px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  /* The window itself is transparent; only .overlay paints. */
+  background: transparent;
+  overflow: hidden;
+}
+
+body {
+  /* Windows 11's own UI face first: friendly, legible at small sizes, and
+     already installed, so nothing has to be fetched. */
+  font-family: "Segoe UI Variable Text", "Segoe UI", "Inter", system-ui, sans-serif;
+  font-size: 13px;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  /* Nothing outside the overlay panel should ever swallow a click. */
+  user-select: none;
+  cursor: default;
+}
+
+button {
+  font: inherit;
+}
+
+.overlay {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  backdrop-filter: blur(20px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  overflow: hidden;
+  /* Locked, the panel reads as a quiet HUD rather than a focused app. */
+  opacity: 0.93;
+  transition: opacity 140ms ease, border-color 140ms ease;
+}
+
+.overlay.is-interactive {
+  opacity: 1;
+  border-color: rgba(142, 149, 255, 0.45);
+}
+
+/* ---- header ---- */
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 650;
+  letter-spacing: 0.1px;
+}
+
+.spacer {
+  flex: 1;
+  align-self: stretch;
+}
+
+.pulse {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ink-faint);
+  transition: background 200ms ease;
+}
+
+/* The dot only breathes while the app is actually listening. */
+.pulse.live {
+  background: var(--ok);
+  box-shadow: 0 0 0 0 rgba(79, 214, 156, 0.5);
+  animation: pulse 2.2s ease-out infinite;
+}
+
+@keyframes pulse {
+  70% {
+    box-shadow: 0 0 0 7px rgba(79, 214, 156, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(79, 214, 156, 0);
+  }
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--raise);
+  color: var(--ink-dim);
+  font-size: 11.5px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.chip.ok {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.chip.warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-weight: 600;
+}
+
+/* One-click screen read: the one control meant to be pressed mid-interview
+   without unlocking, so it gets the brand colour and a clear edge. */
+.chip.screen {
+  border-color: rgba(142, 149, 255, 0.45);
+  background: linear-gradient(180deg, rgba(142, 149, 255, 0.24), rgba(142, 149, 255, 0.14));
+  color: #dfe1ff;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 120ms ease, transform 80ms ease;
+}
+
+.chip.screen:hover:not(:disabled) {
+  background: linear-gradient(180deg, rgba(142, 149, 255, 0.36), rgba(142, 149, 255, 0.22));
+}
+
+.chip.screen:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.chip.screen.busy,
+.chip.screen:disabled {
+  cursor: default;
+  opacity: 0.75;
+}
+
+/* Auto-answer as a real switch, so on and off are obvious at a glance. */
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 5px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--raise);
+  color: var(--ink-dim);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.switch .knob {
+  position: relative;
+  width: 22px;
+  height: 13px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  transition: background 150ms ease;
+}
+
+.switch .knob::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 150ms ease;
+}
+
+.switch.on {
+  color: var(--ink);
+}
+
+.switch.on .knob {
+  background: var(--accent);
+}
+
+.switch.on .knob::after {
+  transform: translateX(9px);
+}
+
+.switch:disabled {
+  cursor: default;
+}
+
+.icon-button {
+  width: 26px;
+  height: 26px;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: var(--raise);
+  color: var(--ink-dim);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.icon-button:hover:not(:disabled) {
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.icon-button:disabled {
+  cursor: default;
+}
+
+.lock {
+  font-size: 12px;
+  opacity: 0.55;
+}
+
+.lock.open {
+  opacity: 1;
+}
+
+/* ---- listen strip ---- */
+
+.listen {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.listen-toggle {
+  flex: none;
+  padding: 7px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #0d1020;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(98, 130, 255, 0.28);
+  transition: filter 120ms ease;
+}
+
+.listen-toggle:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.listen-toggle:disabled {
+  cursor: default;
+}
+
+/* Locked, the button is still readable — it just says it is not clickable. */
+.overlay.is-passive .listen-toggle {
+  box-shadow: none;
+  opacity: 0.8;
+}
+
+.btn-key {
+  margin-left: 8px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(13, 16, 32, 0.18);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.listen.on .listen-toggle {
+  background: var(--warn-soft);
+  color: var(--warn);
+  box-shadow: none;
+}
+
+.meters {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 5px;
+}
+
+.meter-label {
+  font-size: 10.5px;
+  color: var(--ink-faint);
+}
+
+.meter {
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+}
+
+/* A mic that failed to open reads as a dead track rather than silence. */
+.meter.off {
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.05) 0 3px,
+    transparent 3px 6px
+  );
+}
+
+.meter-fill {
+  height: 100%;
+  border-radius: 3px;
+  /* Fast attack, slow release, so brief peaks stay readable. */
+  transition: width 90ms ease-out;
+}
+
+/* Interviewer and you are colour-coded the same way in meters and chat. */
+.meter-fill.them {
+  background: linear-gradient(90deg, var(--accent-2), var(--accent));
+}
+
+.meter-fill.me {
+  background: linear-gradient(90deg, #c9a7ff, #ff9ecb);
+}
+
+/* A clipping mic is a capture fault, not a loud one; colour it like a fault. */
+.meter.hot .meter-fill.me {
+  background: linear-gradient(90deg, var(--amber), var(--warn));
+}
+
+.elapsed {
+  min-width: 38px;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  color: var(--ink-dim);
+  text-align: right;
+}
+
+/* ---- messages ---- */
+
+.error,
+.notice {
+  margin: 8px 12px 0;
+  padding: 8px 11px;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  user-select: text;
+}
+
+.error {
+  background: var(--warn-soft);
+  color: #ffa39c;
+}
+
+.notice {
+  background: rgba(255, 196, 87, 0.11);
+  color: var(--amber);
+}
+
+/* ---- device picker ---- */
+
+.devices {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 11.5px;
+  color: var(--ink-dim);
+}
+
+.devices select {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--raise);
+  color: var(--ink);
+  font: inherit;
+  outline: none;
+}
+
+.devices select:disabled {
+  opacity: 0.5;
+}
+
+/* The popup list is drawn by the OS and does not inherit the panel palette. */
+.devices option {
+  background: #141724;
+  color: var(--ink);
+}
+
+/* ---- answer stage ---- */
+
+/* The primary surface: what the candidate reads out loud. */
+.stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 14px 16px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+
+.stage::-webkit-scrollbar,
+.transcript::-webkit-scrollbar {
+  width: 6px;
+}
+
+.stage::-webkit-scrollbar-thumb,
+.transcript::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.empty-title {
+  margin: 2px 0 4px;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.empty-sub {
+  margin: 0 0 14px;
+  color: var(--ink-dim);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.hints {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-dim);
+  font-size: 12px;
+}
+
+.hints li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+kbd {
+  min-width: 96px;
+  padding: 3px 7px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 7px;
+  background: var(--raise);
+  font: inherit;
+  font-size: 11px;
+  color: var(--ink);
+  text-align: center;
+}
+
+.answer {
+  user-select: text;
+}
+
+/* The question, kept to one line: it confirms the app heard right; it is not
+   there to be read. */
+.answer-q {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 11px;
+  font-size: 11.5px;
+  color: var(--ink-dim);
+}
+
+.q-tag {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.q-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.answer-text {
+  margin: 0 0 10px;
+  /* Larger and looser than the chat: read aloud at a glance, under pressure,
+     usually while looking somewhere else. */
+  font-size: 15px;
+  line-height: 1.65;
+  color: #f4f6fb;
+  /* Keep the model's line breaks: paragraphs, and the labelled sections of a
+     /gd answer, are unreadable run together into one block. */
+  white-space: pre-line;
+}
+
+.answer-wait {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--ink-dim);
+  font-size: 12.5px;
+}
+
+/* Three dots that say "working", without a spinner's urgency. */
+.dots {
+  position: relative;
+  width: 22px;
+  height: 6px;
+  background:
+    radial-gradient(circle, var(--accent) 3px, transparent 3.5px) 0 50% / 8px 6px no-repeat,
+    radial-gradient(circle, var(--accent) 3px, transparent 3.5px) 8px 50% / 8px 6px no-repeat,
+    radial-gradient(circle, var(--accent) 3px, transparent 3.5px) 16px 50% / 8px 6px no-repeat;
+  animation: dots 1.1s ease-in-out infinite;
+}
+
+@keyframes dots {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.code {
+  position: relative;
+  margin: 0 0 10px;
+  padding: 12px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.32);
+  overflow-x: auto;
+  font-family: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.55;
+  tab-size: 2;
+}
+
+.code code {
+  white-space: pre;
+}
+
+.code-lang {
+  position: absolute;
+  top: 6px;
+  right: 9px;
+  font-size: 9.5px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+/* Shows the answer is still arriving, so a half-finished one is never mistaken
+   for the whole thing. */
+.caret {
+  display: inline-block;
+  width: 7px;
+  height: 15px;
+  vertical-align: -2px;
+  border-radius: 2px;
+  background: var(--accent);
+  animation: blink 1s steps(2, start) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* Where the answer came from — shown only when it is worth knowing. */
+.via {
+  flex: none;
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 196, 87, 0.12);
+  color: var(--amber);
+  font-size: 10px;
+}
+
+.via.local {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+/* ---- conversation ---- */
+
+/* Divider between the answer and the conversation. A tall invisible hit area
+   around a thin visible line, so it is easy to grab. */
+.split-handle {
+  position: relative;
+  flex: 0 0 auto;
+  height: 9px;
+  margin-top: -4px;
+  margin-bottom: -5px;
+  cursor: ns-resize;
+  z-index: 2;
+}
+
+.split-handle::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 3px;
+  width: 36px;
+  height: 3px;
+  margin-left: -18px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.18);
+  transition: background 120ms ease;
+}
+
+.split-handle:hover::after,
+body.dragging-split .split-handle::after {
+  background: rgba(255, 255, 255, 0.45);
+}
+
+body.dragging-split {
+  cursor: ns-resize;
+  user-select: none;
+}
+
+.overlay.is-passive .split-handle {
+  pointer-events: none;
+}
+
+.transcript-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-top: 1px solid var(--line);
+}
+
+.collapse {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-dim);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.live {
+  margin-left: auto;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--ok-soft);
+  color: var(--ok);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.transcript {
+  /* Fixed height set by dragging the divider above it (inline style), so the
+     user decides how much room the answer gets. */
+  flex: 0 0 auto;
+  min-height: 0;
+  padding: 4px 12px 10px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+
+.waiting {
+  margin: 4px 0 0;
+  color: var(--ink-faint);
+  font-size: 12px;
+}
+
+.lines {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  user-select: text;
+}
+
+.lines li {
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.lines .said {
+  color: var(--ink);
+}
+
+.lines .asked {
+  padding-left: 9px;
+  border-left: 2px solid rgba(255, 255, 255, 0.18);
+  color: var(--ink-dim);
+}
+
+.lines .answer {
+  padding-left: 9px;
+  border-left: 2px solid var(--accent);
+}
+
+/* Interim result: the in-progress guess, replaced as it improves. Dimmed so it
+   reads as provisional next to settled text. */
+.partial {
+  margin: 8px 0 0;
+  color: var(--ink-dim);
+  font-size: 12.5px;
+  line-height: 1.5;
+  font-style: italic;
+  user-select: text;
+}
+
+.who {
+  display: block;
+  margin-bottom: 1px;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.lines .them .who {
+  color: var(--accent-2);
+}
+
+.lines .me .who {
+  color: #c9a7ff;
+}
+
+.partial.me {
+  color: #a98fd6;
+}
+
+/* ---- composer ---- */
+
+.composer {
+  padding: 8px 10px 10px;
+  border-top: 1px solid var(--line);
+}
+
+.composer input {
+  width: 100%;
+  padding: 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--raise);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+  outline: none;
+  transition: border-color 120ms ease;
+}
+
+.composer input:focus {
+  border-color: rgba(142, 149, 255, 0.55);
+}
+
+.composer input::placeholder {
+  color: var(--ink-faint);
+}
+
+.composer input:disabled {
+  cursor: default;
+}
+
+/* ---- resize grips ---- */
+
+/* An undecorated window gets no resize border from Windows, so these strips
+   run the resize loop through tao instead. */
+.grip {
+  position: absolute;
+  z-index: 5;
+}
+
+.edge-n,
+.edge-s {
+  left: 10px;
+  right: 10px;
+  height: 5px;
+  cursor: ns-resize;
+}
+
+.edge-n {
+  top: 0;
+}
+
+.edge-s {
+  bottom: 0;
+}
+
+.edge-e,
+.edge-w {
+  top: 10px;
+  bottom: 10px;
+  width: 5px;
+  cursor: ew-resize;
+}
+
+.edge-e {
+  right: 0;
+}
+
+.edge-w {
+  left: 0;
+}
+
+.corner-se,
+.corner-sw {
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+}
+
+.corner-se {
+  right: 0;
+  cursor: nwse-resize;
+}
+
+.corner-sw {
+  left: 0;
+  cursor: nesw-resize;
+}
+
+/* A visible thumb on the corner the user is most likely to reach for. */
+.corner-se::after {
+  content: "";
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid rgba(255, 255, 255, 0.3);
+  border-bottom: 1.5px solid rgba(255, 255, 255, 0.3);
+  border-bottom-right-radius: 3px;
+}
+
+/* ---- engine line ---- */
+
+/* Two small lines naming what does the work: speech-to-text and answers. */
+.engines {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  max-width: 190px;
+  font-size: 10.5px;
+  line-height: 1.2;
+  color: var(--ink-dim);
+  white-space: nowrap;
+}
+
+.engines span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.local-tag {
+  margin-left: 5px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--ok-soft);
+  color: var(--ok);
+  font-size: 9.5px;
+  font-style: normal;
+  font-weight: 600;
+}
+
+/* Group-discussion mode: a distinct accent so it is obvious at a glance which
+   mode the overlay is in — a GD suggestion read out in an interview, or the
+   reverse, would be an awkward mistake. */
+.switch.gd.on .knob {
+  background: #f0a63a;
+}
+
+.gd-banner {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(240, 166, 58, 0.1);
+  color: #f6c27a;
+  font-size: 11.5px;
+}
+
+.gd-banner strong {
+  flex: 0 0 auto;
+  font-weight: 650;
+}
+
+.gd-topic {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-dim);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Narrow overlay: the GD switch made the title bar too wide to fit below
+   ~520px, which pushed the lock off the edge. Drop the brand name (the status
+   dot stays) and tighten the spacing so every control remains reachable. */
+@media (max-width: 520px) {
+  .bar {
+    gap: 6px;
+    padding: 10px 10px;
+  }
+
+  .brand {
+    font-size: 0;
+    gap: 0;
+  }
+
+  .switch {
+    padding-right: 8px;
+  }
+}
+
+/* Narrowest overlay: the two chips keep only their icons (the full text is in
+   their tooltips) so the switches and the lock still fit on one line. */
+@media (max-width: 420px) {
+  .chip-label {
+    display: none;
+  }
+}
